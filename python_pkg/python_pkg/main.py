@@ -285,13 +285,13 @@ def main():
                 lateral_value = line_follower.get_lateral_value()
                 
                 # 设置前进速度和横向速度
-                forward_speed = 0.3  # 可以根据需要调整
+                forward_speed = 0.5  # 可以根据需要调整
                 # 限制横向速度在-0.55到0.55之间
                 lateral_value = max(-0.55, min(lateral_value, 0.55))
                 # 限制转向角度在-2.55到2.55之间
-                steering = max(-2.55, min(steering, 2.55))                #
+                steering = max(-2.55, min(steering, 2.55))
                 # 设置机器人速度
-                msg.vel_des = [forward_speed, lateral_value, steering]
+                msg.vel_des = [forward_speed, 0, steering]
                 logger.debug(f"Following right yellow line: forward={forward_speed:.2f}, lateral={lateral_value:.2f}, turn={steering:.2f}")
                 
                 # 如果life_count大于127，则重置为1，否则累加1

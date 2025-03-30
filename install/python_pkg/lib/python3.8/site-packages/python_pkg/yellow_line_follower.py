@@ -41,15 +41,14 @@ class YellowLineFollower(Node):
         # 参数化图像显示开关（在此处表示是否发布可视化图像）
         self.show_image = self.declare_parameter('show_image', True).value
         
-        # ROI参数（感兴趣区域）
-        self.roi_height_ratio = 0.3  # ROI高度占图像高度的比例
-        self.roi_width_ratio = 0.8   # ROI宽度占图像宽度的比例
+        # ROI参数（感兴趣区域）：两侧共享相同的高度比例、宽度比例和垂直偏移
+        self.roi_height_ratio = 0.3   # ROI高度占图像高度的比例
+        self.roi_width_ratio = 0.4    # 左右各自ROI宽度占图像宽度的比例（左右ROI合计约0.8）
         self.roi_vertical_offset = 0.1  # ROI垂直偏移（从底部向上的比例）
         
-        # 右线跟踪参数
-        self.right_line_target = 0.5  # 目标位置（图像宽度的比例）
-        self.steering_gain = 1.0      # 转向增益
-        self.adaptive_roi = False      # 是否启用自适应ROI
+        # 跟踪参数
+        self.turning_gain = 1   # 转向增益
+        self.lateral_gain = 0.5   # 横向平移增益
 
     def update_roi_params(self, height_ratio=None, width_ratio=None, vertical_offset=None):
         """更新ROI参数"""
@@ -61,15 +60,62 @@ class YellowLineFollower(Node):
             self.roi_vertical_offset = vertical_offset
         self.get_logger().info(f'更新ROI参数: 高度比={self.roi_height_ratio}, 宽度比={self.roi_width_ratio}, 垂直偏移={self.roi_vertical_offset}')
 
-    def update_right_line_params(self, target_position=None, steering_gain=None, adaptive_roi=None):
-        """更新右线跟踪参数"""
-        if target_position is not None:
-            self.right_line_target = target_position
-        if steering_gain is not None:
-            self.steering_gain = steering_gain
-        if adaptive_roi is not None:
-            self.adaptive_roi = adaptive_roi
-        self.get_logger().info(f'更新右线参数: 目标位置={self.right_line_target}, 转向增益={self.steering_gain}, 自适应ROI={self.adaptive_roi}')
+    def update_line_params(self, turning_gain=None, lateral_gain=None):
+        """更新跟踪参数"""
+        if turning_gain is not None:
+            self.turning_gain = turning_gain
+        if lateral_gain is not None:
+            self.lateral_gain = lateral_gain
+        self.get_logger().info(f'更新跟踪参数: 转向增益={self.turning_gain}, 横向增益={self.lateral_gain}')
+
+    def process_roi(self, roi, side='right'):
+        """
+        处理单边ROI，返回检测到的轮廓中心x坐标（局部ROI坐标）及拟合直线的角度（弧度）。
+        side参数用于日志区分左右
+        """
+        hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+        mask = cv2.inRange(hsv, self.yellow_lower, self.yellow_upper)
+        kernel = np.ones((5, 5), np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+        
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        best_contour = None
+        min_distance = float('inf')
+        best_cx = None
+        best_angle = None
+
+        roi_height, roi_width = roi.shape[:2]
+        # 定义ROI底部中心点坐标
+        bottom_center = (roi_width / 2, roi_height)
+        
+        if contours:
+            for contour in contours:
+                M = cv2.moments(contour)
+                if M["m00"] > 0:
+                    cx = int(M["m10"] / M["m00"])
+                    cy = int(M["m01"] / M["m00"])
+                    # 计算从ROI底部中心到轮廓中心的距离
+                    distance = ((cx - bottom_center[0]) ** 2 + (cy - bottom_center[1]) ** 2) ** 0.5
+                    if distance < min_distance:
+                        min_distance = distance
+                        best_contour = contour
+                        best_cx = cx
+            # 如果找到轮廓且至少有两个点，则拟合直线获取角度
+            if best_contour is not None and len(best_contour) >= 2:
+                [vx, vy, x0, y0] = cv2.fitLine(best_contour, cv2.DIST_L2, 0, 0.01, 0.01)
+                best_angle = float(np.arctan(vy / vx))
+                # 绘制检测结果到ROI上（方便可视化）
+                cv2.circle(roi, (best_cx, int(y0)), 5, (0, 0, 255), -1)
+                cv2.drawContours(roi, [best_contour], 0, (0, 255, 0), 2)
+                lefty = int((-x0 * vy / vx) + y0)
+                righty = int(((roi_width - x0) * vy / vx) + y0)
+                cv2.line(roi, (roi_width - 1, righty), (0, lefty), (255, 0, 0), 2)
+                self.get_logger().info(f"{side.capitalize()}线检测: cx={best_cx}, angle={best_angle:.2f} rad")
+        else:
+            self.get_logger().warning(f"未检测到{side}侧黄线")
+        
+        return best_cx, best_angle, roi
 
     def image_callback(self, msg):
         if not self.active:
@@ -81,106 +127,77 @@ class YellowLineFollower(Node):
             self.get_logger().error(f'CV Bridge错误: {e}')
             return
 
-        # 获取图像尺寸
         height, width = cv_image.shape[:2]
-        
-        # 计算ROI
         roi_height = int(height * self.roi_height_ratio)
-        roi_width = int(width * self.roi_width_ratio)
-        roi_x = int(width - roi_width)
         roi_y = int(height - roi_height)
         
-        # 提取ROI
-        roi = cv_image[roi_y:roi_y+roi_height, roi_x:roi_x+roi_width]
+        # 分别计算左右ROI
+        roi_width = int(width * self.roi_width_ratio)
+        # 左ROI从图像左边界开始
+        left_roi_x = 0
+        left_roi = cv_image[roi_y:roi_y+roi_height, left_roi_x:left_roi_x+roi_width]
+        # 右ROI从图像右边界开始
+        right_roi_x = width - roi_width
+        right_roi = cv_image[roi_y:roi_y+roi_height, right_roi_x:width]
         
-        # 转换到HSV色彩空间
-        hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+        # 分别处理左右ROI
+        left_cx, left_angle, left_roi_vis = self.process_roi(left_roi, side='left')
+        right_cx, right_angle, right_roi_vis = self.process_roi(right_roi, side='right')
         
-        # 创建黄色掩码
-        yellow_mask = cv2.inRange(hsv, self.yellow_lower, self.yellow_upper)
+        # 将处理后的ROI图像绘制回原图，便于调试显示
+        cv_image[roi_y:roi_y+roi_height, left_roi_x:left_roi_x+roi_width] = left_roi_vis
+        cv_image[roi_y:roi_y+roi_height, right_roi_x:width] = right_roi_vis
+        # 绘制左右ROI的边框
+        cv2.rectangle(cv_image, (left_roi_x, roi_y), (left_roi_x+roi_width, roi_y+roi_height), (0, 255, 255), 2)
+        cv2.rectangle(cv_image, (right_roi_x, roi_y), (width, roi_y+roi_height), (0, 255, 255), 2)
         
-        # 应用形态学操作改善掩码质量
-        kernel = np.ones((5, 5), np.uint8)
-        yellow_mask = cv2.morphologyEx(yellow_mask, cv2.MORPH_OPEN, kernel)
-        yellow_mask = cv2.morphologyEx(yellow_mask, cv2.MORPH_CLOSE, kernel)
+        # 根据检测结果计算横向和平移控制以及转向控制
+        # 机器人期望处于左右黄线中间
+        image_center = width / 2
+        lateral_control = 0.0
+        steering_control = 0.0
         
-        # 查找轮廓
-        contours, _ = cv2.findContours(yellow_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-        # 初始化选择结果
-        best_contour = None
-        min_distance = float('inf')
-        best_cx = None
-        best_cy = None
-
-        # 定义 ROI 底部中心点坐标
-        bottom_center = (roi_width / 2, roi_height)
-
-        if contours:
-            # 遍历所有轮廓，计算其中心点与 ROI 底部中心的距离
-            for contour in contours:
-                M = cv2.moments(contour)
-                if M["m00"] > 0:
-                    cx = int(M["m10"] / M["m00"])
-                    cy = int(M["m01"] / M["m00"])
-                    # 计算欧几里得距离
-                    distance = ((cx - bottom_center[0]) ** 2 + (cy - bottom_center[1]) ** 2) ** 0.5
-                    if distance < min_distance:
-                        min_distance = distance
-                        best_contour = contour
-                        best_cx = cx
-                        best_cy = cy
-
-        # 如果找到了合适的轮廓，使用它计算黄线位置、斜率以及控制信号
-        if best_contour is not None:
-            # 将横坐标归一化到 ROI 宽度范围（用于视觉反馈，可选）
-            right_line_pos = best_cx / roi_width
-
-            # 计算水平距离误差（相对于ROI底部中心）
-            # 注意：这里计算误差时将误差归一化到[-1, 1]区间（假设 best_cx 在 [0, roi_width] 内）
-            distance_error = (best_cx - (roi_width / 2)) / (roi_width / 2)
-
-            # 尝试拟合直线，获取斜率
-            if len(best_contour) >= 2:
-                [vx, vy, x0, y0] = cv2.fitLine(best_contour, cv2.DIST_L2, 0, 0.01, 0.01)
-                slope = float(vy / vx)
-                angle = float(np.arctan(slope))
-            else:
-                angle = 0.0
-
-            # 定义控制增益参数（可通过参数服务器或动态调参调整）
-            turning_gain = 0.8   # 控制转向的增益（根据实际情况调试）
-            lateral_gain = 0.5   # 控制左右平移的增益
-
-            # 计算控制信号
-            turning_control = angle * turning_gain       # 转向控制信号（单位可为角速度或转向角）
-            lateral_control = distance_error * lateral_gain  # 左右平移控制信号（正值右移，负值左移）
-
-            # 更新控制信号
-            with self.steering_lock:
-                self.steering_value = turning_control
-            with self.lateral_lock:
-                self.lateral_value = lateral_control
-
-            self.get_logger().info(f'黄线中心归一化: {right_line_pos:.2f}, 距离误差: {distance_error:.2f}, '
-                                   f'斜率角度: {angle:.2f} rad, 转向控制: {turning_control:.2f}, '
-                                   f'平移控制: {lateral_control:.2f}')
-            
-            # 在ROI上绘制检测结果
-            cv2.circle(roi, (best_cx, best_cy), 5, (0, 0, 255), -1)
-            cv2.drawContours(roi, [best_contour], 0, (0, 255, 0), 2)
-            if len(best_contour) >= 2:
-                lefty = int((-x0 * vy / vx) + y0)
-                righty = int(((roi_width - x0) * vy / vx) + y0)
-                cv2.line(roi, (roi_width - 1, righty), (0, lefty), (255, 0, 0), 2)
+        # 两侧均检测到
+        if left_cx is not None and right_cx is not None:
+            # 计算左右线的绝对水平坐标
+            left_line_abs = left_cx  # 左ROI的起始点为0
+            right_line_abs = right_roi_x + right_cx
+            desired_center = (left_line_abs + right_line_abs) / 2
+            # 归一化误差[-1, 1]
+            lateral_error = (desired_center - image_center) / (image_center)
+            lateral_control = lateral_error * self.lateral_gain
+            # 转向控制取两侧线角度的平均值
+            steering_control = ((left_angle if left_angle is not None else 0.0) + 
+                                (right_angle if right_angle is not None else 0.0)) / 2.0 * self.turning_gain
+        # 只有左侧检测到
+        elif left_cx is not None:
+            left_line_abs = left_cx
+            # 假定右侧缺失时，右侧线位置位于图像最右侧
+            right_line_abs = width
+            desired_center = (left_line_abs + right_line_abs) / 2
+            lateral_error = (desired_center - image_center) / (image_center)
+            lateral_control = lateral_error * self.lateral_gain
+            steering_control = left_angle * self.turning_gain if left_angle is not None else 0.0
+        # 只有右侧检测到
+        elif right_cx is not None:
+            right_line_abs = right_roi_x + right_cx
+            # 假定左侧缺失时，左侧线位置位于图像最左侧
+            left_line_abs = 0
+            desired_center = (left_line_abs + right_line_abs) / 2
+            lateral_error = (desired_center - image_center) / (image_center)
+            lateral_control = lateral_error * self.lateral_gain
+            steering_control = right_angle * self.turning_gain if right_angle is not None else 0.0
         else:
-            self.get_logger().warning('未检测到右侧黄线')
+            # 如果两侧均未检测到，则控制信号为0
+            self.get_logger().warning("两侧黄线均未检测到，保持当前状态。")
         
-        # 在原始图像上绘制ROI区域
-        cv2.rectangle(cv_image, (roi_x, roi_y), (roi_x + roi_width, roi_y + roi_height), (0, 255, 255), 2)
-        
-        # 将ROI图像覆盖回原图（可选，用于显示检测结果）
-        cv_image[roi_y:roi_y+roi_height, roi_x:roi_x+roi_width] = roi
+        # 更新控制信号
+        with self.steering_lock:
+            self.steering_value = steering_control
+        with self.lateral_lock:
+            self.lateral_value = lateral_control
+
+        self.get_logger().info(f'综合控制信号: 转向控制={steering_control:.2f}, 横向控制={lateral_control:.2f}')
 
         # 发布处理后的图像消息（如果开启了可视化发布）
         if self.show_image:
