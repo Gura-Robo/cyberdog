@@ -39,16 +39,25 @@ def main():
     
     # 配置右线跟踪参数
     line_follower.update_right_line_params(
-        target_position=0.7,  # 目标位置在ROI右侧70%处
-        steering_gain=3.5,    # 增加转向响应
-        adaptive_roi=False     # 启用自适应ROI
+        target_position=0.7,    # 目标位置在ROI右侧70%处
+        steering_gain=2.5,      # 位置控制增益
+        adaptive_roi=False      # 关闭自适应ROI
     )
 
     # 配置ROI参数
     line_follower.update_roi_params(
-        height_ratio=0.4,     # 增加高度比例
-        width_ratio=0.5,      # 宽度设为一半
-        vertical_offset=0   # 向上偏移一点
+        height_ratio=0.5,       # 增加高度比例以捕获更多的线条
+        width_ratio=0.6,        # 增加宽度以确保捕获整条线
+        vertical_offset=0.1     # 向上偏移以看到更远处
+    )
+
+    # 配置基于曲线形状的控制权重
+    line_follower.update_control_weights(
+        position_weight=0.5,    # 位置控制权重
+        slope_weight=0.4,       # 斜率控制权重
+        curvature_weight=0.1,   # 曲率控制权重
+        slope_gain=2.0,         # 斜率增益
+        curvature_gain=1.0      # 曲率增益
     )
     
     # 创建执行器并添加节点

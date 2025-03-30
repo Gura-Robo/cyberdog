@@ -39,6 +39,18 @@ class YellowLineFollower(Node):
         self.yellow_lower = np.array([20, 100, 100])
         self.yellow_upper = np.array([40, 255, 255])
         
+        # 添加线条形状分析参数
+        self.right_line_points = []  # 存储右线上的多个点
+        self.right_line_slope = 0.0  # 右线斜率
+        self.right_line_curvature = 0.0  # 右线曲率
+        
+        # 新的控制参数权重
+        self.position_weight = self.declare_parameter('position_weight', 0.6).value
+        self.slope_weight = self.declare_parameter('slope_weight', 0.3).value
+        self.curvature_weight = self.declare_parameter('curvature_weight', 0.1).value
+        self.slope_gain = self.declare_parameter('slope_gain', 1.5).value
+        self.curvature_gain = self.declare_parameter('curvature_gain', 0.5).value
+        
         # 创建图像订阅
         self.subscription = self.create_subscription(
             Image,
@@ -122,16 +134,13 @@ class YellowLineFollower(Node):
         # 计算ROI宽度
         roi_width = int(width * self.roi_width_ratio)
         
-        # 自适应ROI位置 - 根据上一帧右线的位置调整ROI
+        # 自适应ROI位置
         if self.adaptive_roi and self.last_right_line_x is not None:
-            # 将ROI中心点放在上一帧右线的位置附近
-            roi_x = int(self.last_right_line_x - roi_width * 0.5)  # 使右线在ROI中间
-            
-            # 确保ROI不会超出图像边界
+            roi_x = int(self.last_right_line_x - roi_width * 0.5)
             roi_x = max(0, min(width - roi_width, roi_x))
         else:
-            # 初始状态或非自适应模式 - 从图像右侧开始
-            roi_x = width - roi_width  # 从右侧开始
+            # 从右侧开始
+            roi_x = width - roi_width
         
         # 确保ROI在图像范围内
         roi_height = min(roi_height, height - roi_y)
@@ -164,50 +173,114 @@ class YellowLineFollower(Node):
         # 初始化变量
         left_line = None
         right_line = None
+        right_line_points = []  # 存储右线上的多个点
+        right_line_slope = 0.0  # 右线斜率
+        right_line_curvature = 0.0  # 右线曲率
         center_line = []
         
-        # 处理找到的轮廓 - 只关注最大的轮廓作为右线
+        # 处理找到的轮廓 - 计算右线的形状特性
         if len(contours) > 0:
             # 找到最大的轮廓
             largest_contour = contours[0]
             
-            # 获取轮廓的边界框
-            x, y, w, h = cv2.boundingRect(largest_contour)
+            # 1. 提取轮廓上的点
+            # 我们需要提取多个点来计算斜率和曲率
+            # 使用多边形逼近简化轮廓
+            epsilon = 0.02 * cv2.arcLength(largest_contour, True)
+            approx_curve = cv2.approxPolyDP(largest_contour, epsilon, True)
             
-            # 计算轮廓的中心点
-            center_x = x + w // 2
-            center_y = y + h // 2
+            # 2. 收集轮廓上的点
+            if len(approx_curve) >= 2:  # 至少需要两个点来计算斜率
+                # 将点从ROI坐标转换到全局坐标
+                right_line_points = [(p[0][0] + roi_x, p[0][1] + roi_y) for p in approx_curve]
+                
+                # 按y坐标排序点 (从下到上)
+                right_line_points.sort(key=lambda p: p[1], reverse=True)
+                
+                # 3. 计算斜率 - 使用线段两端点
+                if len(right_line_points) >= 2:
+                    bottom_point = right_line_points[0]  # 最底部的点
+                    top_point = right_line_points[-1]  # 最顶部的点
+                    
+                    # 防止除以零
+                    dx = top_point[0] - bottom_point[0]
+                    dy = top_point[1] - bottom_point[1]
+                    
+                    if abs(dy) > 1e-5:  # 避免除以零
+                        right_line_slope = dx / dy  # 注意：dy是负的，因为y轴向下
+                    else:
+                        right_line_slope = 0
+                    
+                    # 4. 计算曲率 (简化版) - 如果有足够多的点
+                    if len(right_line_points) >= 3:
+                        # 使用中间点和两端点计算简单曲率
+                        middle_idx = len(right_line_points) // 2
+                        middle_point = right_line_points[middle_idx]
+                        
+                        # 计算中间点到起点和终点连线的距离
+                        # 这给出了一个简单的曲率度量
+                        a = bottom_point
+                        b = top_point
+                        c = middle_point
+                        
+                        # 计算点c到线段ab的距离
+                        if abs(b[0] - a[0]) > 1e-5 or abs(b[1] - a[1]) > 1e-5:  # 确保ab不是一个点
+                            line_length = ((b[0] - a[0])**2 + (b[1] - a[1])**2)**0.5
+                            if line_length > 0:
+                                area = abs((b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0]))
+                                right_line_curvature = area / line_length
+                
+                    # 5. 使用右线的几何中心作为右线位置
+                    if right_line_points:
+                        center_x = sum(p[0] for p in right_line_points) / len(right_line_points)
+                        center_y = sum(p[1] for p in right_line_points) / len(right_line_points)
+                        right_line = (int(center_x), int(center_y))
+                        
+                        # 更新右线位置用于下一帧的自适应ROI
+                        self.last_right_line_x = center_x
             
-            # 调整坐标以匹配原始图像
-            center_x += roi_x
-            center_y += roi_y
-            
-            # 将检测到的线条视为右线
-            right_line = (center_x, center_y)
-            
-            # 更新右线位置用于下一帧的自适应ROI
-            self.last_right_line_x = center_x
+            # 如果轮廓点太少，退回到基本方法
+            if not right_line and largest_contour.shape[0] > 0:
+                M = cv2.moments(largest_contour)
+                if M["m00"] > 0:
+                    center_x = int(M["m10"] / M["m00"]) + roi_x
+                    center_y = int(M["m01"] / M["m00"]) + roi_y
+                    right_line = (center_x, center_y)
+                    self.last_right_line_x = center_x
         
-        # 创建全尺寸的掩码用于可视化
-        full_mask = np.zeros((height, width), dtype=np.uint8)
-        if need_visualization:
-            full_mask[roi_y:roi_y+roi_height, roi_x:roi_x+roi_width] = yellow_mask
+        # 保存线条特性
+        self.right_line = right_line
+        self.right_line_points = right_line_points
+        self.right_line_slope = right_line_slope
+        self.right_line_curvature = right_line_curvature
         
-        # 创建调试帧 - 只在需要可视化时执行
+        # 创建调试帧
         debug_frame = frame
         if need_visualization:
             debug_frame = frame.copy()
+            # 绘制ROI边界
             cv2.rectangle(debug_frame, (roi_x, roi_y), (roi_x+roi_width, roi_y+roi_height), (0, 255, 0), 2)
             
             # 在调试图像上绘制检测到的轮廓
             debug_roi = debug_frame[roi_y:roi_y+roi_height, roi_x:roi_x+roi_width]
             cv2.drawContours(debug_roi, contours, -1, (0, 255, 255), 2)
             debug_frame[roi_y:roi_y+roi_height, roi_x:roi_x+roi_width] = debug_roi
+            
+            # 绘制右线上的点
+            for point in right_line_points:
+                cv2.circle(debug_frame, point, 3, (255, 0, 0), -1)
+            
+            # 绘制斜率信息
+            if right_line:
+                slope_text = f"Slope: {right_line_slope:.2f}"
+                curv_text = f"Curv: {right_line_curvature:.2f}"
+                cv2.putText(debug_frame, slope_text, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+                cv2.putText(debug_frame, curv_text, (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
         
-        # 保存状态
-        self.left_line = left_line
-        self.right_line = right_line
-        self.center_line = center_line
+        # 创建全尺寸的掩码
+        full_mask = np.zeros((height, width), dtype=np.uint8)
+        if need_visualization:
+            full_mask[roi_y:roi_y+roi_height, roi_x:roi_x+roi_width] = yellow_mask
         
         return debug_frame, full_mask, left_line, right_line, center_line, contours
     
@@ -274,26 +347,44 @@ class YellowLineFollower(Node):
             self.get_logger().error(f'Error publishing debug images: {e}')
     
     def calculate_steering(self, center_line, frame_width):
-        # 只使用右线计算转向
+        # 使用右线的位置、斜率和曲率计算转向
         if self.right_line:
-            # 计算右线与图像中心的偏移
+            # 1. 基于位置的基础转向
             right_offset = (self.right_line[0] - frame_width/2) / (frame_width/2)
+            target_position = self.right_line_target_position
+            position_steering = -(right_offset - target_position) * self.right_line_steering_gain
             
-            # 目标是保持右线在图像右侧的固定位置
-            # 使用参数化的目标位置和增益
-            target_position = self.right_line_target_position  # 可调整的目标位置
-            steering = -(right_offset - target_position) * self.right_line_steering_gain
+            # 2. 基于斜率的预测性转向
+            # 斜率为正表示线向右倾斜，机器人应该右转
+            # 斜率为负表示线向左倾斜，机器人应该左转
+            slope_steering = -self.right_line_slope * self.slope_gain
+            
+            # 3. 基于曲率的补充转向
+            # 曲率表示线的弯曲程度，可以用来预测转弯的幅度
+            curvature_steering = -self.right_line_curvature * self.curvature_gain
+            
+            # 4. 计算综合转向值
+            # 可以根据实际情况调整各部分的权重
+            position_weight = self.position_weight
+            slope_weight = self.slope_weight
+            curvature_weight = self.curvature_weight
+            
+            steering = (position_weight * position_steering + 
+                        slope_weight * slope_steering + 
+                        curvature_weight * curvature_steering)
             
             # 添加调试信息
             self.get_logger().info(f"Right line offset: {right_offset:.2f}, target: {target_position:.2f}")
+            self.get_logger().info(f"Slope: {self.right_line_slope:.2f}, Curvature: {self.right_line_curvature:.2f}")
+            self.get_logger().info(f"Position steering: {position_steering:.2f}, Slope steering: {slope_steering:.2f}, Curvature steering: {curvature_steering:.2f}")
+            
             self.last_steering_value = steering
-            self.get_logger().info(f"Steering from right line: {self.last_steering_value:.2f}")
+            self.get_logger().info(f"Combined steering: {self.last_steering_value:.2f}")
             return self.last_steering_value
         
-        # 如果没有检测到右线，保持上一次的转向值或逐渐减小转向
+        # 如果没有检测到右线，处理与之前相同
         else:
-            # 可以选择逐渐减小转向值，使机器人慢慢回到直行
-            decay_factor = 0.9  # 增加衰减因子，使转向值保持更长时间
+            decay_factor = 0.9
             self.last_steering_value *= decay_factor
             
             # 如果长时间没有检测到右线，可以尝试向右转以寻找线条
@@ -392,6 +483,44 @@ class YellowLineFollower(Node):
         if adaptive_roi is not None:
             self.adaptive_roi = adaptive_roi
             self.get_logger().info(f"Updated adaptive ROI: {self.adaptive_roi}")
+
+    def update_control_weights(self, position_weight=None, slope_weight=None, curvature_weight=None, 
+                               slope_gain=None, curvature_gain=None):
+        """
+        更新控制算法中各因素的权重
+        
+        参数:
+            position_weight: 位置控制的权重
+            slope_weight: 斜率控制的权重
+            curvature_weight: 曲率控制的权重
+            slope_gain: 斜率增益
+            curvature_gain: 曲率增益
+        """
+        if position_weight is not None:
+            self.position_weight = max(0.0, min(1.0, position_weight))
+        
+        if slope_weight is not None:
+            self.slope_weight = max(0.0, min(1.0, slope_weight))
+        
+        if curvature_weight is not None:
+            self.curvature_weight = max(0.0, min(1.0, curvature_weight))
+        
+        # 确保三个权重之和为1
+        total = self.position_weight + self.slope_weight + self.curvature_weight
+        if total > 0:
+            self.position_weight /= total
+            self.slope_weight /= total
+            self.curvature_weight /= total
+        
+        if slope_gain is not None:
+            self.slope_gain = max(0.0, min(5.0, slope_gain))
+        
+        if curvature_gain is not None:
+            self.curvature_gain = max(0.0, min(3.0, curvature_gain))
+        
+        self.get_logger().info(f"Updated control weights: Position={self.position_weight:.2f}, "
+                              f"Slope={self.slope_weight:.2f}, Curvature={self.curvature_weight:.2f}")
+        self.get_logger().info(f"Updated gains: Slope={self.slope_gain:.2f}, Curvature={self.curvature_gain:.2f}")
 
 def main(args=None):
     rclpy.init(args=args)
