@@ -36,7 +36,6 @@ def main():
     
     # 创建黄线循迹节点
     line_follower = YellowLineFollower()
-    
     # 配置右线跟踪参数
     line_follower.update_right_line_params(
         target_position=0.7,  # 目标位置在ROI右侧70%处
@@ -275,6 +274,7 @@ def main():
             
             time.sleep(1.5)
         """
+        '''
         msg.mode = 11
         msg.gait_id = 10
         msg.life_count += 1
@@ -283,40 +283,46 @@ def main():
         msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
         logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
         Ctrl.Send_cmd(msg)
-
+        '''
         time.sleep(1)
         # 在需要启动黄线循迹的地方
+        logger.debug("准备启动黄线循迹")
         line_follower.start_following()  # 启动黄线循迹
-        
-        # 循环发送基于黄线循迹的控制命令
         start_time = time.time()
-        while time.time() - start_time < 30:  # 循迹30秒
-            # 获取黄线循迹的转向值
-            steering = line_follower.get_steering_value()
-            
-            # 设置前进速度和转向速度
-            forward_speed = 0.3  # 可以根据需要调整
-            turn_speed = steering * 1
-            
-            # 限制转向速度
-            turn_speed = max(-2.5, min(turn_speed, 2.5))
-            
-            # 设置机器人速度
-            msg.vel_des = [forward_speed, 0, turn_speed]
-            logger.debug(f"Following right yellow line: forward={forward_speed:.2f}, turn={turn_speed:.2f}")
+        logger.debug("开始循迹循环，计划持续20秒")
+        # 在主循环中使用新的控制逻辑
+        try:
+            while time.time() - start_time < 20:
+                # 获取转向值
+                steering = line_follower.get_steering_value()
+                
+                # 设置前进速度和横向速度
+                forward_speed = 0.3  # 可以根据需要调整
+                
+                # 设置机器人速度
+                msg.vel_des = [forward_speed, 0, steering]
+                logger.debug(f"Following right yellow line: forward={forward_speed:.2f}, turn={steering:.2f}")
 
-                       #如果大于127，限制life_count为一，如果小于127，life_count加一
-            if msg.life_count > 127:
-                msg.life_count = 1
-            else:
-                msg.life_count += 1
-            msg.duration = 300
-            msg.step_height = [0.01, 0.01]
-            msg.rpy_des = [0 , 0.3, 0]
-            msg.pos_des = [0, 0, 0.28]
-            Ctrl.Send_cmd(msg)
-            time.sleep(0.3)  # 控制更新频率
+                #如果大于127，限制life_count为一，如果小于127，life_count加一
+                if msg.life_count > 127:
+                    msg.life_count = 1
+                else:
+                    msg.life_count += 1
+                msg.mode = 11
+                msg.gait_id = 10
+                msg.duration = 300
+                msg.step_height = [0.01, 0.01]
+                msg.rpy_des = [0 , 0.3, 0]
+                msg.pos_des = [0, 0, 0.28]
+                logger.debug("发送控制命令")
+                Ctrl.Send_cmd(msg)
+                time.sleep(0.3)  # 控制更新频率
+            logger.debug("循迹循环正常完成")
+        except Exception as e:
+            logger.error(f"循迹过程中发生错误: {e}")
+        
         msg.life_count = 1
+        logger.debug("停止黄线循迹")
         line_follower.stop_following()
         # Final command: PureDamper (趴下)
         msg.mode = 7    # PureDamper
@@ -391,7 +397,7 @@ class Robot_Ctrl(object):
 
     def Wait_finish(self, mode, gait_id):
         count = 0
-        while self.runing and count < 1000:  # 10s timeout
+        while self.runing and count < 2000:  # 10s timeout
             if self.mode_ok == mode and self.gait_ok == gait_id:
                # logger.debug("Wait_finish condition met: mode_ok=%d, gait_ok=%d", self.mode_ok, self.gait_ok)
                 return True
