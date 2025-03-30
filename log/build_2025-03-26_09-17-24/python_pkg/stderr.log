@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/camera_qr_scanner.py", line 19
+    10)
+    ^
+SyntaxError: invalid syntax
+

@@ -1,0 +1,26 @@
+[0.753s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed
+[0.975s] running egg_info
+[0.976s] writing ../build/python_pkg/python_pkg.egg-info/PKG-INFO
+[0.978s] writing dependency_links to ../build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[0.978s] writing entry points to ../build/python_pkg/python_pkg.egg-info/entry_points.txt
+[0.979s] writing requirements to ../build/python_pkg/python_pkg.egg-info/requires.txt
+[0.980s] writing top-level names to ../build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.019s] reading manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.021s] writing manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.021s] running build
+[1.021s] running build_py
+[1.022s] copying python_pkg/camera_qr_scanner.py -> /home/test/build/python_pkg/build/lib/python_pkg
+[1.023s] running install
+[1.024s] running install_lib
+[1.025s] copying /home/test/build/python_pkg/build/lib/python_pkg/camera_qr_scanner.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.026s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/camera_qr_scanner.py to camera_qr_scanner.cpython-38.pyc
+[1.028s] Sorry: IndentationError: expected an indented block (camera_qr_scanner.py, line 83)
+[1.028s] running install_data
+[1.029s] running install_egg_info
+[1.033s] removing '/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info' (and everything under it)
+[1.036s] Copying ../build/python_pkg/python_pkg.egg-info to /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[1.038s] running install_scripts
+[1.072s] Installing python_main script to /home/test/install/python_pkg/lib/python_pkg
+[1.072s] Installing python_node script to /home/test/install/python_pkg/lib/python_pkg
+[1.073s] writing list of installed files to '/home/test/build/python_pkg/install.log'
+[1.109s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed

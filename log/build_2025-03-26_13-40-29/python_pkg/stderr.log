@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 144
+    self.rec_msg.mode, self.rec_msg.gait_id, self.rec_msg.order_process_bar)
+                                                                           ^
+SyntaxError: unmatched ')'
+

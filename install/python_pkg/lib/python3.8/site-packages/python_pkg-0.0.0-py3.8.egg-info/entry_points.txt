@@ -1,0 +1,4 @@
+[console_scripts]
+python_main = python_pkg.main:main
+python_node = python_pkg.python_node:main
+
