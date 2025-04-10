@@ -9,6 +9,7 @@ setup.py
 ../build/python_pkg/python_pkg.egg-info/top_level.txt
 ../build/python_pkg/python_pkg.egg-info/zip-safe
 python_pkg/__init__.py
+python_pkg/camera_greenarrow_scanner.py
 python_pkg/camera_qr_scanner.py
 python_pkg/main.py
 python_pkg/python_node.py

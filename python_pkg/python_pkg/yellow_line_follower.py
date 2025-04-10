@@ -15,7 +15,8 @@ class YellowLineFollower(Node):
         self.steering_value = 0.0
         self.lateral_value = 0.0 
         self.last_steering_values = [0.0] * 5  # 用于平滑转向值
-        
+        self.Flag = 0
+        self.sync = False
         # 创建互斥锁保护数据访问
         self.steering_lock = threading.Lock()
         self.lateral_lock = threading.Lock()
@@ -47,7 +48,7 @@ class YellowLineFollower(Node):
         self.roi_vertical_offset = 0.1  # ROI垂直偏移（从底部向上的比例）
         
         # 跟踪参数
-        self.turning_gain = 1   # 转向增益
+        self.turning_gain = 1.2   # 转向增益
         self.lateral_gain = 0.5   # 横向平移增益
 
     def update_roi_params(self, height_ratio=None, width_ratio=None, vertical_offset=None):
@@ -156,56 +157,61 @@ class YellowLineFollower(Node):
         image_center = width / 2
         lateral_control = 0.0
         steering_control = 0.0
-        
-        # 两侧均检测到
-        if left_cx is not None and right_cx is not None:
-            # 计算左右线的绝对水平坐标
-            left_line_abs = left_cx  # 左ROI的起始点为0
-            right_line_abs = right_roi_x + right_cx
-            desired_center = (left_line_abs + right_line_abs) / 2
-            # 归一化误差[-1, 1]
-            lateral_error = (desired_center - image_center) / (image_center)
-            lateral_control = lateral_error * self.lateral_gain
-            # 转向控制取两侧线角度的平均值
-            steering_control = ((left_angle if left_angle is not None else 0.0) + 
-                                (right_angle if right_angle is not None else 0.0)) / 2.0 * self.turning_gain
-        # 只有左侧检测到
-        elif left_cx is not None:
-            left_line_abs = left_cx
-            # 假定右侧缺失时，右侧线位置位于图像最右侧
-            right_line_abs = width
-            desired_center = (left_line_abs + right_line_abs) / 2
-            lateral_error = (desired_center - image_center) / (image_center)
-            lateral_control = lateral_error * self.lateral_gain
-            steering_control = left_angle * self.turning_gain if left_angle is not None else 0.0
-        # 只有右侧检测到
-        elif right_cx is not None:
-            right_line_abs = right_roi_x + right_cx
-            # 假定左侧缺失时，左侧线位置位于图像最左侧
-            left_line_abs = 0
-            desired_center = (left_line_abs + right_line_abs) / 2
-            lateral_error = (desired_center - image_center) / (image_center)
-            lateral_control = lateral_error * self.lateral_gain
-            steering_control = right_angle * self.turning_gain if right_angle is not None else 0.0
-        else:
-            # 如果两侧均未检测到，则控制信号为0
-            self.get_logger().warning("两侧黄线均未检测到，保持当前状态。")
-        
-        # 更新控制信号
-        with self.steering_lock:
-            self.steering_value = steering_control
-        with self.lateral_lock:
-            self.lateral_value = lateral_control
-
-        self.get_logger().info(f'综合控制信号: 转向控制={steering_control:.2f}, 横向控制={lateral_control:.2f}')
-
-        # 发布处理后的图像消息（如果开启了可视化发布）
-        if self.show_image:
-            try:
-                vis_msg = self.bridge.cv2_to_imgmsg(cv_image, encoding="bgr8")
-                self.image_pub.publish(vis_msg)
-            except CvBridgeError as e:
-                self.get_logger().error(f'CV Bridge发布图像错误: {e}')
+        self.Flag = 0
+        self.sync = False
+        while self.Flag == 0:
+            # 两侧均检测到
+            if left_cx is not None and right_cx is not None:
+                # 计算左右线的绝对水平坐标
+                left_line_abs = left_cx  # 左ROI的起始点为0
+                right_line_abs = right_roi_x + right_cx
+                desired_center = (left_line_abs + right_line_abs) / 2
+                # 归一化误差[-1, 1]
+                lateral_error = (desired_center - image_center) / (image_center)
+                lateral_control = lateral_error * self.lateral_gain
+                # 转向控制取两侧线角度的平均值
+                steering_control = ((left_angle if left_angle is not None else 0.0) + 
+                                    (right_angle if right_angle is not None else 0.0)) / 2.0 * self.turning_gain
+                self.Flag = 1
+            # 只有左侧检测到
+            elif left_cx is not None:
+                left_line_abs = left_cx
+                # 假定右侧缺失时，右侧线位置位于图像最右侧
+                right_line_abs = width
+                desired_center = (left_line_abs + right_line_abs) / 2
+                lateral_error = (desired_center - image_center) / (image_center)
+                lateral_control = lateral_error * self.lateral_gain
+                steering_control = left_angle * self.turning_gain if left_angle is not None else 0.0
+                self.Flag = 2
+            # 只有右侧检测到
+            elif right_cx is not None:
+                right_line_abs = right_roi_x + right_cx
+                # 假定左侧缺失时，左侧线位置位于图像最左侧
+                left_line_abs = 0
+                desired_center = (left_line_abs + right_line_abs) / 2
+                lateral_error = (desired_center - image_center) / (image_center)
+                lateral_control = lateral_error * self.lateral_gain
+                steering_control = right_angle * self.turning_gain if right_angle is not None else 0.0
+                self.Flag = 3
+            else:
+                # 如果两侧均未检测到，则控制信号为0
+                self.get_logger().warning("两侧黄线均未检测到，保持当前状态。")
+                self.Flag = 4
+            # 更新控制信号
+            with self.steering_lock:
+                self.steering_value = steering_control
+            with self.lateral_lock:
+                self.lateral_value = lateral_control
+            self.get_logger().info(f'当前状态: {self.Flag}')
+            #self.get_logger().info(f'综合控制信号: 转向控制={steering_control:.2f}, 横向控制={lateral_control:.2f}')
+            self.sync = True
+            # 发布处理后的图像消息（如果开启了可视化发布）
+            if self.show_image:
+                try:
+                    vis_msg = self.bridge.cv2_to_imgmsg(cv_image, encoding="bgr8")
+                    self.image_pub.publish(vis_msg)
+                except CvBridgeError as e:
+                    self.get_logger().error(f'CV Bridge发布图像错误: {e}')
 
     def get_steering_value(self):
         """获取当前的转向值"""
