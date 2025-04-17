@@ -1,0 +1,68 @@
+running egg_info
+creating build/python_pkg/python_pkg.egg-info
+writing build/python_pkg/python_pkg.egg-info/PKG-INFO
+writing dependency_links to build/python_pkg/python_pkg.egg-info/dependency_links.txt
+writing entry points to build/python_pkg/python_pkg.egg-info/entry_points.txt
+writing requirements to build/python_pkg/python_pkg.egg-info/requires.txt
+writing top-level names to build/python_pkg/python_pkg.egg-info/top_level.txt
+writing manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+reading manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+writing manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+running build
+running build_py
+creating /home/test/python_pkg/build/python_pkg/build
+creating /home/test/python_pkg/build/python_pkg/build/lib
+creating /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+copying Lcm_Struct/__init__.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+copying Lcm_Struct/robot_control_cmd_lcmt.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+copying Lcm_Struct/robot_control_response_lcmt.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+copying Lcm_Struct/localization_lcmt.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+creating /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/python_node.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/__init__.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/wrapper.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/camera_qr_scanner.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/camera_greenarrow_scanner.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/robot_localization_lcm_listener.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/main.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+copying python_pkg/yellow_line_follower.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+running install
+running install_lib
+creating /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/__init__.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/robot_control_cmd_lcmt.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/robot_control_response_lcmt.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/localization_lcmt.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+creating /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/python_node.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/__init__.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/wrapper.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/camera_qr_scanner.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/camera_greenarrow_scanner.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/robot_localization_lcm_listener.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/main.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/yellow_line_follower.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/__init__.py to __init__.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/robot_control_cmd_lcmt.py to robot_control_cmd_lcmt.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/robot_control_response_lcmt.py to robot_control_response_lcmt.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/localization_lcmt.py to localization_lcmt.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/python_node.py to python_node.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/__init__.py to __init__.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/wrapper.py to wrapper.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/camera_qr_scanner.py to camera_qr_scanner.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/camera_greenarrow_scanner.py to camera_greenarrow_scanner.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/robot_localization_lcm_listener.py to robot_localization_lcm_listener.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py to main.cpython-38.pyc
+byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/yellow_line_follower.py to yellow_line_follower.cpython-38.pyc
+running install_data
+creating /home/test/python_pkg/install/python_pkg/share/ament_index
+creating /home/test/python_pkg/install/python_pkg/share/ament_index/resource_index
+creating /home/test/python_pkg/install/python_pkg/share/ament_index/resource_index/packages
+copying resource/python_pkg -> /home/test/python_pkg/install/python_pkg/share/ament_index/resource_index/packages
+copying package.xml -> /home/test/python_pkg/install/python_pkg/share/python_pkg
+running install_egg_info
+Copying build/python_pkg/python_pkg.egg-info to /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+running install_scripts
+Installing python_main script to /home/test/python_pkg/install/python_pkg/lib/python_pkg
+Installing python_node script to /home/test/python_pkg/install/python_pkg/lib/python_pkg
+writing list of installed files to '/home/test/python_pkg/build/python_pkg/install.log'

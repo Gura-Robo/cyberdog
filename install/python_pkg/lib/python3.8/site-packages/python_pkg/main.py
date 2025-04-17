@@ -14,842 +14,437 @@ import sys
 import os
 import time
 import logging
-from threading import Thread, Lock
+from threading import Thread, Lock, Timer
+import toml
+import math
 
 import rclpy
-from .robot_control_cmd_lcmt import robot_control_cmd_lcmt
-from .robot_control_response_lcmt import robot_control_response_lcmt
+from Lcm_Struct.robot_control_cmd_lcmt import robot_control_cmd_lcmt
+from Lcm_Struct.robot_control_response_lcmt import robot_control_response_lcmt
 from .camera_qr_scanner import QRCodeScanner
 from .yellow_line_follower import YellowLineFollower
 from .camera_greenarrow_scanner import GreenArrowScanner
+from .robot_localization_lcm_listener import LCMListener
+from .lcm_status import LcmStatus
+
 # Configure logging for debugging output
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s [%(levelname)s] %(threadName)s: %(message)s"
 )
+
 logger = logging.getLogger(__name__)
 
+Timer_Flag = False
+
 def main():
+    global Timer_Flag
     # 初始化ROS
     if not rclpy.ok():
         rclpy.init()
     # 定义超时变量
-    timeout = 10  # 设置10秒超时
+    timeout = 20  # 设置10秒超时
     # 创建QR码扫描器节点
     qr_scanner = QRCodeScanner()
     # 创建黄线循迹节点
     line_follower = YellowLineFollower()
     # creat arrow scanner node
-    arrow_scanner = GreenArrowScanner()
+    green_arrow_scanner = GreenArrowScanner()
     # 配置右线跟踪参数
     # 创建执行器并添加节点
     executor = rclpy.executors.MultiThreadedExecutor()
     executor.add_node(qr_scanner)
     executor.add_node(line_follower)  # 添加黄线循迹节点到执行器
-    executor.add_node(arrow_scanner)
+    executor.add_node(green_arrow_scanner)
     # 在单独线程中运行执行器
     ros_thread = Thread(target=executor.spin, daemon=True, name="ROS_Executor")
-    ros_thread.start()
-    logger.debug("ROS nodes started in separate thread.")
 
+    ros_thread.start()
+    Lcm_Listener = LCMListener()
+    lcm_status = LcmStatus()
+    lcm_status.run()
+    logger.debug("ROS nodes started in separate thread.")
     # 创建机器人控制对象
     Ctrl = Robot_Ctrl()
-    Ctrl.run()
-    msg = robot_control_cmd_lcmt()
-
+    init_angle = 0.0
+    fix = init_angle - Lcm_Listener.y
+    fix_cos = math.cos(fix/180*math.pi)
+    def act(num):
+        while lcm_status.rec_msg.order_process_bar == 100:
+            Ctrl.update_and_publish(num)
+        while lcm_status.rec_msg.order_process_bar < 100:
+            Ctrl.update_and_publish(num)
+    def exe(num,time):
+        global Timer_Flag
+        timer = Timer(time, Timer_task)  # 创建一个10秒后执行的Timer对象
+        timer.start()  # 启动Timer对象
+        while not Timer_Flag:
+            Ctrl.update_and_publish(num)
+        Timer_Flag = False
+    def Timer_task():
+        global Timer_Flag
+        Timer_Flag = True
     try:
-        # First command: Recovery stand
-        msg.mode = 12  # Recovery stand
-        msg.gait_id = 0
-        msg.life_count += 1  # 1
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(12, 0):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # 1
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        # Second command: Turn with gait_id 10, duration 1000
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 1000    
-        msg.vel_des = [1.2, 0, 0]  
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # 1
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-        # Third command: Turn with gait_id 10, duration 1800
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 1500    
-        msg.vel_des = [0, 0, -1.2]  # 转向
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # 1
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        # 开始扫描二维码
+        act(0)
+        #3.转到0度位置
+        while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,0,10,4):
+            continue
+        print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+        while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,0,0.5,30):
+            continue
+        print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+        fix = 0
+        fix_cos = math.cos(fix/180*math.pi)
+        #2.前进0.9m，根据腿式里程计
+        xyz = Lcm_Listener.xyz
+        while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.8,0.50,2):
+            continue
+        while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.8,0.03,30):
+            continue
+        #3.右转到270度位置
+        print(f"移动完成：{Lcm_Listener.xyz[0] - xyz[0]}")
+        while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,270,10,4):
+            continue
+        print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+        while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,270,0.5,30):
+            continue
+        print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+      # 开始扫描二维码
         qr_scanner.start_scanning()
         start_time = time.time()
         logger.debug("GetQRData: %s",qr_scanner.GetQRData())
         # 循环等待直到收到QR码数据或超时
         QR = 0
         while not QR:
-            time.sleep(0.1)  # 添加小暂停以防止CPU过载
             QR =  qr_scanner.GetQRData()
-            if time.time() - start_time > timeout:
-                logger.warning("等待QR码超时")
-                break
+            print(f"QR:{QR}")
+            exe(9,0.5)
+            # if time.time() - start_time > timeout:
+            #     logger.warning("等待QR码超时")
+            #     break
         qr_scanner.stop_scanning()    
+        print(f"QR:{QR}")
         if QR == "A-2":
-            # Fourth command: Stand with gait_id 0, duration 1000
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1560    
-            msg.vel_des = [1.3, 0, 0]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
+            fix = 0        
+            fix_cos = math.cos(fix/180*math.pi)
+            xyz = Lcm_Listener.xyz
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.7,0.50,4):
+                continue
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.7,0.01,30):
+                continue
+            while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,180,10,4):
+                continue
+            print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,180,0.5,30):
+                continue
+            print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            fix = 0        
+            fix_cos = math.cos(fix/180*math.pi)
+            xyz = Lcm_Listener.xyz
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.30,5):
+                continue
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.01,30):
+                continue
+            while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,90,10,4):
+                continue
+            print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,90,0.5,30):
+                continue
+            print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            fix = 0
+            fix_cos = math.cos(fix/180*math.pi)
+            xyz = Lcm_Listener.xyz
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.5,5):
+                continue
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.01,30):
+                continue
+            act(10)
+            act(0)
+            while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,270,10,4):
+                continue
+            print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,270,0.5,30):
+                continue
+            print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            fix = 0
+            fix_cos = math.cos(fix/180*math.pi)
+            xyz = Lcm_Listener.xyz
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.5,2):
+                continue
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.01,30):
+                continue
+            while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,0,10,4):
+                continue
+            print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,0,0.5,30):
+                continue
+            print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            fix = 0
+            fix_cos = math.cos(fix/180*math.pi)
+            xyz = Lcm_Listener.xyz
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.30,2):
+                continue
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.01,30):
+                continue
+            while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,90,10,4):
+                continue
+            print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,90,0.5,30):
+                continue
+            print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            fix = 0        
+            fix_cos = math.cos(fix/180*math.pi)
+            xyz = Lcm_Listener.xyz
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.92,0.70,4):
+                continue
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.92,0.01,30):
+                continue
+            while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,0,10,4):
+                continue
+            print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,0,0.5,30):
+                continue
+            print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
 
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-                time.sleep(1.5)
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # 1
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1500    
-            msg.vel_des = [0, 0, -1.2]  # 转向
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")        
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # 1
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1200    
-            msg.vel_des = [1.2, 0, 0]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # 1
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1500    
-            msg.vel_des = [0, 0, -1.2]  # 转向
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")        
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # 1
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 900    
-            msg.vel_des = [1.2, 0, 0]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # 1
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 3000    
-            msg.vel_des = [0, 0, -1.2]  # 转向
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # 1
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 7    # PureDamper
-            msg.gait_id = 0
-            msg.life_count += 1
-            logger.debug("Sending PureDamper command (final action): mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(7, 0):
-                logger.debug("PureDamper command finished.")
-            else:
-                logger.error("Timeout waiting for PureDamper response.")
-                
-            msg.mode = 12  # Recovery stand
-            msg.gait_id = 0
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(12, 0):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1000    
-            msg.vel_des = [1.2, 0, 0]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1540    
-            msg.vel_des = [0, 0, 1.2]  # 转向
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1200    
-            msg.vel_des = [1.2, 0, 0]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1600    	
-            msg.vel_des = [0, 0, 1.2]  # 转向
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-            
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 2050    	
-            msg.vel_des = [1.2, 0, 0]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 1530    	
-            msg.vel_des = [0, 0, -1.2]  # 转向
-            msg.rpy_des = [0 , -0.25, 0]
-            msg.pos_des = [0, 0, 0.2]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-            msg.mode = 11  # Recovery stand
-            msg.gait_id = 1
-            msg.life_count += 1  # Command will take effect when life_count update
-            logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 1):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 650    	
-        msg.vel_des = [1.2, 0, 0]
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 3800    	
-        msg.vel_des = [0.6, 0, 1.1]  # 转向
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 900    	
-        msg.vel_des = [1.2, 0, 0]
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 4500    	
-        msg.vel_des = [0.6, 0, -1.1]  # 转向
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")  
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 900    	
-        msg.vel_des = [1.2, 0, 0]
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 4400    	
-        msg.vel_des = [0.6, 0, 1.1]  # 转向
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")              
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 900    	
-        msg.vel_des = [0, 0, -1.2]  # 转向
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")              
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 600    	
-        msg.vel_des = [1.2, 0, 0]  # 前进
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 700    	
-        msg.vel_des = [0, 0, -1.2]  # 转向
-        msg.rpy_des = [0 , -0.25, 0]
-        msg.pos_des = [0, 0, 0.2]
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 10):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        msg.mode = 11  # Recovery stand
-        msg.gait_id = 1
-        msg.life_count += 1  # Command will take effect when life_count update
-        logger.debug("Sending Recovery Stand command: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(11, 1):
-            logger.debug("Recovery Stand command finished.")
-        else:
-            logger.error("Timeout waiting for Recovery Stand response.")
-
-        # 开始扫描二维码
-        arrow_scanner.start_scanning()
-        start_time = time.time()
-        logger.debug("GetDirection: %s",arrow_scanner.get_arrow_direction())
-        # 循环等待直到等到数据或超时
-        Direction = 0
-        while not Direction:
-            time.sleep(0.1)  # 添加小暂停以防止CPU过载
-            Direction =  arrow_scanner.get_arrow_direction()
-            if time.time() - start_time > timeout:
-                logger.warning("等待检测超时")
-                break
-        arrow_scanner.stop_scanning()    
-        if Direction == 'right':
-            msg.mode = 11
-            msg.gait_id = 10
-            msg.life_count += 1
-            msg.duration = 4400    	
-            msg.vel_des = [0.6, 0, 0]  # 转向
-            msg.rpy_des = [0 , -0.25, 0]
-            msg.pos_des = [0, 0, 0.2]
-            msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-            logger.debug("Sending Turn command 2: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-            Ctrl.Send_cmd(msg)
-            if Ctrl.Wait_finish(11, 10):
-                logger.debug("Recovery Stand command finished.")
-            else:
-                logger.error("Timeout waiting for Recovery Stand response.")
-        '''
-        msg.mode = 11
-        msg.gait_id = 10
-        msg.life_count += 1
-        msg.duration = 1000    	
-        msg.vel_des = [1.2, 0, 0.4]  	
-        msg.step_height = [0.01, 0.01]  # ground clearness of swing leg
-        logger.debug("Sending Turn command 1: mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        '''
-        # # 在需要启动黄线循迹的地方
-        # logger.debug("准备启动黄线循迹")
-        # line_follower.start_following()  # 启动黄线循迹
-        # start_time = time.time()
-        # logger.debug("开始循迹循环，计划持续20秒")
-        # while time.time() - start_time < 50:
-        #     try:
-        #         if line_follower.sync:
-        #             if msg.life_count > 127:
-        #                 msg.life_count = 1
-        #             else:
-        #                 msg.life_count += 1
-        #             # 获取转向值和左右平移值
-        #             steering = line_follower.get_steering_value()
-        #             lateral_value = line_follower.get_lateral_value()
-        #             # 设置前进速度和横向速度
-        #             forward_speed = 0.6  # 可以根据需要调整
-        #             # 限制横向速度在-0.55到0.55之间
-        #             lateral_value = max(-0.55, min(lateral_value, 0.55))
-        #             # 限制转向角度在-2.55到2.55之间
-        #             steering = max(-2.55, min(steering, 2.55))
-        #             # 设置机器人速度
-        #             msg.vel_des = [forward_speed, lateral_value, steering]
-        #             logger.debug(f"Following right yellow line: forward={forward_speed:.2f}, lateral={lateral_value:.2f}, turn={steering:.2f}")
-        #             line_follower.sync = False
-        #             # 如果life_count大于127，则重置为1，否则累加1
-        #         else:
-        #             msg.mode = 11
-        #             msg.gait_id = 10
-        #             msg.duration = 0
-        #             msg.step_height = [0.01, 0.01]
-        #             msg.vel_des = [0, 0, 0]
-        #             msg.rpy_des = [0, 0.3, 0]
-        #             msg.pos_des = [0, 0, 0.28]
-        #     except Exception as e:
-        #         logger.error(f"循迹过程中发生错误: {e}")
-        # msg.life_count = 1
-        # logger.debug("停止黄线循迹")
-        # line_follower.stop_following()
-        # Final command: PureDamper (趴下)
-        msg.mode = 7    # PureDamper
-        msg.gait_id = 0
-        msg.life_count += 1
-        logger.debug("Sending PureDamper command (final action): mode=%d, gait_id=%d, life_count=%d", msg.mode, msg.gait_id, msg.life_count)
-        Ctrl.Send_cmd(msg)
-        if Ctrl.Wait_finish(7, 0):
-            logger.debug("PureDamper command finished.")
-        else:
-            logger.error("Timeout waiting for PureDamper response.")
-
+        exe(11,2)
+        exe(9,2)
+        exe(12,6.8)
+        exe(9,2)
+        exe(13,2)
+        exe(9,2)
+        exe(14,4.5)
+        exe(9,2)
+        exe(15,0.9)
+        exe(9,2)
+        exe(16,4.4)
+        exe(9,2)
+        exe(17,0.9)
+        exe(9,2)
+        exe(18,0.6)
+        exe(9,2)
+        exe(19,0.7)
+        exe(9,2)
+            # fix = 0        
+            # fix_cos = math.cos(fix/180*math.pi)
+            # xyz = Lcm_Listener.xyz
+            # while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.57,0.70,2):
+            #     continue
+            # while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.57,0.01,30):
+            #     continue
+            # while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,27,10,2):
+            #     continue
+            # print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            # while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,27,0.5,30):
+            #     continue
+            # print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            # fix = Lcm_Listener.y
+            # fix_cos = math.cos(fix/180*math.pi)
+            # xyz = Lcm_Listener.xyz
+            # while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.53,0.70,4):
+            #     continue
+            # while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.53,0.01,30):
+            #     continue
+            # while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,60,10,4):
+            #     continue
+            # print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            # while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,60,0.5,30):
+            #     continue
+            # print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            # fix = Lcm_Listener.y
+            # fix_cos = math.cos(fix/180*math.pi)
+            # xyz = Lcm_Listener.xyz
+            # while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.452,0.70,4):
+            #     continue
+            # while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.452,0.01,30):
+            #     continue
+            # while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,90,10,4):
+            #     continue
+            # print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
+            # while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,90,0.5,30):
+            #     continue
+            # print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
     except KeyboardInterrupt:
         logger.info("KeyboardInterrupt received, shutting down.")
+        Ctrl.update_and_publish(10)
+        while lcm_status.rec_msg.order_process_bar<97:
+            Ctrl.update_and_publish(10)
     finally:
         # 确保停止黄线循迹
         line_follower.stop_following()
         # 清理资源
-        Ctrl.quit()
+        lcm_status.quit()
         rclpy.shutdown()
         ros_thread.join()
         qr_scanner.destroy_node()
         line_follower.destroy_node()  # 销毁黄线循迹节点
+        green_arrow_scanner.destroy_node()
         logger.debug("ROS nodes and executor successfully shut down.")
         sys.exit()
 
 class Robot_Ctrl(object):
     def __init__(self):
-        self.rec_thread = Thread(target=self.rec_responce, name="LCM_Receiver")
-        self.send_thread = Thread(target=self.send_publish, name="LCM_Sender")
-        self.lc_r = lcm.LCM("udpm://239.255.76.67:7670?ttl=255")
         self.lc_s = lcm.LCM("udpm://239.255.76.67:7671?ttl=255")
-        self.cmd_msg = robot_control_cmd_lcmt()
-        self.rec_msg = robot_control_response_lcmt()
-        self.send_lock = Lock()
-        self.delay_cnt = 0
-        self.mode_ok = 0
-        self.gait_ok = 0
-        self.runing = True
+        self.msg = robot_control_cmd_lcmt()
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        config_path = os.path.join(current_dir, "toml", "usergait.toml")
+        self.steps = toml.load(config_path)
+        self.life_count = 0
+        self.consecutive = 0  # 连续满足条件的计数器
+    def update_and_publish(self,num):
+        self.msg.mode = self.steps["step"][num]["mode"]
+        self.msg.gait_id = self.steps["step"][num]["gait_id"]
+        self.msg.contact = self.steps["step"][num]["contact"]
+        self.msg.value = self.steps["step"][num]["value"]
+        self.msg.duration = self.steps["step"][num]["duration"]
+        self.msg.life_count = self.life_count % 128
+        self.life_count+=1
+        for i in range(3):
+            self.msg.vel_des[i] = self.steps["step"][num]["vel_des"][i]
+            self.msg.rpy_des[i] = self.steps["step"][num]["rpy_des"][i]
+            self.msg.pos_des[i] = self.steps["step"][num]["pos_des"][i]
+            self.msg.acc_des[i] = self.steps["step"][num]["acc_des"][i]
+            self.msg.acc_des[i + 3] = self.steps["step"][num]["acc_des"][i + 3]
+            self.msg.foot_pose[i] = self.steps["step"][num]["foot_pose"][i]
+            self.msg.ctrl_point[i] = self.steps["step"][num]["ctrl_point"][i]
+        for i in range(2):
+            self.msg.step_height[i] = self.steps["step"][num]['step_height'][i]
+        self.lc_s.publish("robot_control_cmd", self.msg.encode())
+    def move_to_target_position_fast(self, cur_error, tar_error,threshold,required_consecutive):
+            """
+            基于线性路程差的快速到位函数。
 
-    def run(self):
-        self.lc_r.subscribe("robot_control_response", self.msg_handler)
-        logger.debug("Subscribed to robot_control_response channel.")
-        self.send_thread.start()
-        self.rec_thread.start()
-        logger.debug("LCM sender and receiver threads started.")
+            :param cur_position: 当前位移（单位同 tar_position）
+            :param tar_position: 目标位移
+            :return: 当连续 required_consecutive 次测量都在阈值内时，返回 True，否则 False
+            """
 
-    def msg_handler(self, channel, data):
-        try:
-            self.rec_msg = robot_control_response_lcmt().decode(data)
-            #logger.debug("Received response: mode=%d, gait_id=%d, order_process_bar=%d",
-            #self.rec_msg.mode, self.rec_msg.gait_id, self.rec_msg.order_process_bar)
-            if self.rec_msg.order_process_bar >= 95:
-                self.mode_ok = self.rec_msg.mode
-                self.gait_ok = self.rec_msg.gait_id
+            # 计算路程差
+            diff = tar_error - cur_error
+
+            # 方向判定
+            if abs(diff) < 1e-6:
+                direction = "No movement needed"
+            elif diff > 0:
+                direction = "Forward"
             else:
-                self.mode_ok = 0
-                self.gait_ok = 0
-        except Exception as e:
-            logger.error("Error decoding LCM message: %s", str(e))
+                direction = "Backward"
 
-    def rec_responce(self):
-        while self.runing:
-            try:
-                self.lc_r.handle()
-            except Exception as e:
-                logger.error("Error handling LCM receive: %s", str(e))
-            time.sleep(0.002)
+            # 检查是否在阈值范围内
+            if abs(diff) < threshold:
+                self.consecutive += 1
+                print(f"[OK] consecutive={self.consecutive}, error={diff:.4f}")
+                # 稍作延时，避免读数抖动过快
+                time.sleep(0.01)
+            else:
+                self.consecutive = 0
 
-    def Wait_finish(self, mode, gait_id):
-        count = 0
-        while self.runing and count < 4000:  # 10s timeout
-            if self.mode_ok == mode and self.gait_ok == gait_id:
-                # logger.debug("Wait_finish condition met: mode_ok=%d, gait_ok=%d", self.mode_ok, self.gait_ok)
+            # 发布运动命令
+            if direction == "Forward":
+                self.update_and_publish(5)
+            elif direction == "Backward":
+                self.update_and_publish(6)
+            else:
+                # 误差极小，不需要移动
+                pass
+
+            # 判断是否完成
+            if self.consecutive >= required_consecutive:
+                print("Target reached!")
                 return True
-            if count % 100 == 0:
-                logger.debug("Waiting for response... (iteration %d), current mode_ok=%d, gait_ok=%d", count, self.mode_ok, self.gait_ok)
-            time.sleep(0.005)
-            count += 1
-        logger.warning("Wait_finish timeout after %d iterations", count)
-        return False
+            else:
+                return False
+    def move_to_target_position_slow(self, cur_error, tar_error,threshold,required_consecutive):
+            """
+            基于线性路程差的快速到位函数。
 
-    def send_publish(self):
-        while self.runing:
-            with self.send_lock:
-                if self.delay_cnt > 20:  # Heartbeat signal 10HZ; maintain heartbeat when life count is not updated
-                    try:
-                        self.lc_s.publish("robot_control_cmd", self.cmd_msg.encode())
-                        #logger.debug("Published command: mode=%d, gait_id=%d, life_count=%d",
-                        # self.cmd_msg.mode, self.cmd_msg.gait_id, self.cmd_msg.life_count)
-                    except Exception as e:
-                        logger.error("Error publishing command: %s", str(e))
-                    self.delay_cnt = 0
-                self.delay_cnt += 1
-            time.sleep(0.005)
+            :param cur_error: 当前位移（单位同 tar_error）
+            :param tar_error: 目标位移
+            :return: 当连续 required_consecutive 次测量都在阈值内时，返回 True，否则 False
+            """
 
-    def Send_cmd(self, msg):
-        with self.send_lock:
-            self.delay_cnt = 50
-            self.cmd_msg = msg
-            #logger.debug("Send_cmd updated command: mode=%d, gait_id=%d, life_count=%d",
-            # msg.mode, msg.gait_id, msg.life_count)
+            # 计算路程差
+            diff = tar_error - cur_error
 
-    def quit(self):
-        self.runing = False
-        logger.debug("Shutting down Robot_Ctrl threads...")
-        self.rec_thread.join()
-        self.send_thread.join()
-        logger.debug("Robot_Ctrl threads successfully stopped.")
+            # 方向判定
+            if abs(diff) < 1e-6:
+                direction = "No movement needed"
+            elif diff > 0:
+                direction = "Forward"
+            else:
+                direction = "Backward"
 
-    # Main function
-    if __name__ == '__main__':
-        main()
+            # 检查是否在阈值范围内
+            if abs(diff) < threshold:
+                self.consecutive += 1
+                print(f"[OK] consecutive={self.consecutive}, error={diff:.4f}")
+                # 稍作延时，避免读数抖动过快
+                time.sleep(0.01)
+            else:
+                self.consecutive = 0
+
+            # 发布运动命令
+            if direction == "Forward":
+                self.update_and_publish(1)
+            elif direction == "Backward":
+                self.update_and_publish(2)
+            else:
+                # 误差极小，不需要移动
+                pass
+
+            # 判断是否完成
+            if self.consecutive >= required_consecutive:
+                print("Target reached!")
+                return True
+            else:
+                return False                        
+
+    def move_to_target_angle_fast(self,cur_angle,tar_angle,threshold,required_consecutive):
+
+        diff = (tar_angle - cur_angle + 360) % 360
+        if diff == 0:
+            direction = "No rotation needed"
+        elif diff > 180:
+            direction = "Clockwise"  # 顺时针旋转更短
+        else:
+            direction = "Counterclockwise"  # 逆时针旋转更短
+        ang_diff = abs(tar_angle-cur_angle)
+        if ang_diff < threshold:
+            self.consecutive += 1
+            print(f"{self.consecutive},{ang_diff}")
+            time.sleep(0.01)
+        else:
+            self.consecutive = 0
+        if direction == "Counterclockwise":
+            self.update_and_publish(7)
+        elif direction == "Clockwise":
+            self.update_and_publish(8)
+        if self.consecutive >= required_consecutive:
+            return True
+        else:
+            return False    
+    def move_to_target_angle_slow(self,cur_angle,tar_angle,threshold,required_consecutive):
+        diff = (tar_angle - cur_angle + 360) % 360
+        if diff == 0:
+            direction = "No rotation needed"
+        elif diff > 180:
+            direction = "Clockwise"  # 顺时针旋转更短
+        else:
+            direction = "Counterclockwise"  # 逆时针旋转更短
+        ang_diff = abs(tar_angle-cur_angle)
+        if ang_diff < threshold:
+            self.consecutive += 1
+            print(f"{self.consecutive},{ang_diff}")
+            time.sleep(0.01)
+        else:
+            self.consecutive = 0
+        if direction == "Counterclockwise":
+            self.update_and_publish(3)
+        elif direction == "Clockwise":
+            self.update_and_publish(4)
+        if self.consecutive >= required_consecutive:
+            return True
+        else:
+            return False
+# Main function
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 65
+    (int)init_angle = 0
+         ^
+SyntaxError: invalid syntax
+

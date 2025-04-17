@@ -1,0 +1,10 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/robot_localization_lcm_listener.py", line 2
+    from ../Lcm_Struct/localization_lcmt import localization_lcmt
+           ^
+SyntaxError: invalid syntax
+
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 20
+    from ../Lcm_Struct/robot_control_cmd_lcmt import robot_control_cmd_lcmt
+           ^
+SyntaxError: invalid syntax
+

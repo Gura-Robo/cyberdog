@@ -1,13 +1,15 @@
-from setuptools import setup
+from setuptools import setup, find_packages
 
 package_name = 'python_pkg'
 
 setup(
     name=package_name,
     version='0.0.0',
-    packages=[package_name],
+    packages=find_packages(),
     package_data={
         package_name: ['*.py'],
+        'Lcm_Struct': ['*.py'],
+        'python_pkg':["toml/*toml"]
     },
     data_files=[
         ('share/ament_index/resource_index/packages',

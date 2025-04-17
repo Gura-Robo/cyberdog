@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 135
+    def move_to_target_angle(self,cur_angle,tar_angle)
+                                                     ^
+SyntaxError: invalid syntax
+

@@ -1,0 +1,38 @@
+[1.544s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed
+[1.911s] running egg_info
+[1.915s] writing ../build/python_pkg/python_pkg.egg-info/PKG-INFO
+[1.916s] writing dependency_links to ../build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[1.916s] writing entry points to ../build/python_pkg/python_pkg.egg-info/entry_points.txt
+[1.917s] writing requirements to ../build/python_pkg/python_pkg.egg-info/requires.txt
+[1.917s] writing top-level names to ../build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.990s] reading manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.993s] writing manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.993s] running build
+[1.993s] running build_py
+[1.995s] copying python_pkg/robot_localization_lcm_listener.py -> /home/test/build/python_pkg/build/lib/python_pkg
+[1.995s] copying python_pkg/main.py -> /home/test/build/python_pkg/build/lib/python_pkg
+[1.999s] running install
+[2.000s] running install_lib
+[2.003s] copying /home/test/build/python_pkg/build/lib/python_pkg/robot_localization_lcm_listener.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[2.003s] copying /home/test/build/python_pkg/build/lib/python_pkg/main.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[2.005s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/robot_localization_lcm_listener.py to robot_localization_lcm_listener.cpython-38.pyc
+[2.006s]   File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/robot_localization_lcm_listener.py", line 2
+[2.007s]     from ../Lcm_Struct/localization_lcmt import localization_lcmt
+[2.008s]            ^
+[2.008s] SyntaxError: invalid syntax
+[2.008s] 
+[2.011s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py to main.cpython-38.pyc
+[2.011s]   File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 20
+[2.011s]     from ../Lcm_Struct/robot_control_cmd_lcmt import robot_control_cmd_lcmt
+[2.012s]            ^
+[2.012s] SyntaxError: invalid syntax
+[2.012s] 
+[2.012s] running install_data
+[2.012s] running install_egg_info
+[2.021s] removing '/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info' (and everything under it)
+[2.021s] Copying ../build/python_pkg/python_pkg.egg-info to /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[2.021s] running install_scripts
+[2.055s] Installing python_main script to /home/test/install/python_pkg/lib/python_pkg
+[2.055s] Installing python_node script to /home/test/install/python_pkg/lib/python_pkg
+[2.056s] writing list of installed files to '/home/test/build/python_pkg/install.log'
+[2.110s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed

@@ -1,0 +1,78 @@
+[1.113s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/python_pkg/build/python_pkg/prefix_override:/home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base build/python_pkg build --build-base /home/test/python_pkg/build/python_pkg/build install --record /home/test/python_pkg/build/python_pkg/install.log --single-version-externally-managed
+[1.556s] running egg_info
+[1.556s] creating build/python_pkg/python_pkg.egg-info
+[1.556s] writing build/python_pkg/python_pkg.egg-info/PKG-INFO
+[1.556s] writing dependency_links to build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[1.557s] writing entry points to build/python_pkg/python_pkg.egg-info/entry_points.txt
+[1.557s] writing requirements to build/python_pkg/python_pkg.egg-info/requires.txt
+[1.557s] writing top-level names to build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.561s] writing manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.617s] reading manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.618s] writing manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.619s] running build
+[1.619s] running build_py
+[1.620s] creating /home/test/python_pkg/build/python_pkg/build
+[1.621s] creating /home/test/python_pkg/build/python_pkg/build/lib
+[1.621s] creating /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+[1.621s] copying Lcm_Struct/__init__.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+[1.621s] copying Lcm_Struct/robot_control_cmd_lcmt.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+[1.621s] copying Lcm_Struct/robot_control_response_lcmt.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+[1.622s] copying Lcm_Struct/localization_lcmt.py -> /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct
+[1.622s] creating /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.623s] copying python_pkg/python_node.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.623s] copying python_pkg/__init__.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.623s] copying python_pkg/wrapper.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.623s] copying python_pkg/camera_qr_scanner.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.623s] copying python_pkg/camera_greenarrow_scanner.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.623s] copying python_pkg/lcm_status.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.624s] copying python_pkg/robot_localization_lcm_listener.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.624s] copying python_pkg/main.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.624s] copying python_pkg/yellow_line_follower.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.628s] creating /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/toml
+[1.628s] copying python_pkg/toml/__init__.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/toml
+[1.628s] running install
+[1.630s] running install_lib
+[1.631s] creating /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.631s] copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/__init__.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.633s] copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/robot_control_cmd_lcmt.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.633s] copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/robot_control_response_lcmt.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.634s] copying /home/test/python_pkg/build/python_pkg/build/lib/Lcm_Struct/localization_lcmt.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.634s] creating /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.634s] creating /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/toml
+[1.635s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/toml/__init__.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/toml
+[1.635s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/python_node.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.635s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/__init__.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.635s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/wrapper.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.635s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/camera_qr_scanner.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.636s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/camera_greenarrow_scanner.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.636s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/lcm_status.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.636s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/robot_localization_lcm_listener.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.636s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/main.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.636s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/yellow_line_follower.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.636s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/__init__.py to __init__.cpython-38.pyc
+[1.638s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/robot_control_cmd_lcmt.py to robot_control_cmd_lcmt.cpython-38.pyc
+[1.641s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/robot_control_response_lcmt.py to robot_control_response_lcmt.cpython-38.pyc
+[1.644s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/localization_lcmt.py to localization_lcmt.cpython-38.pyc
+[1.644s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/toml/__init__.py to __init__.cpython-38.pyc
+[1.644s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/python_node.py to python_node.cpython-38.pyc
+[1.645s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/__init__.py to __init__.cpython-38.pyc
+[1.647s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/wrapper.py to wrapper.cpython-38.pyc
+[1.647s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/camera_qr_scanner.py to camera_qr_scanner.cpython-38.pyc
+[1.647s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/camera_greenarrow_scanner.py to camera_greenarrow_scanner.cpython-38.pyc
+[1.651s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/lcm_status.py to lcm_status.cpython-38.pyc
+[1.651s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/robot_localization_lcm_listener.py to robot_localization_lcm_listener.cpython-38.pyc
+[1.653s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py to main.cpython-38.pyc
+[1.655s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/yellow_line_follower.py to yellow_line_follower.cpython-38.pyc
+[1.659s] running install_data
+[1.660s] creating /home/test/python_pkg/install/python_pkg/share/ament_index
+[1.661s] creating /home/test/python_pkg/install/python_pkg/share/ament_index/resource_index
+[1.661s] creating /home/test/python_pkg/install/python_pkg/share/ament_index/resource_index/packages
+[1.661s] copying resource/python_pkg -> /home/test/python_pkg/install/python_pkg/share/ament_index/resource_index/packages
+[1.662s] copying package.xml -> /home/test/python_pkg/install/python_pkg/share/python_pkg
+[1.662s] running install_egg_info
+[1.664s] Copying build/python_pkg/python_pkg.egg-info to /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[1.665s] running install_scripts
+[1.700s] Installing python_main script to /home/test/python_pkg/install/python_pkg/lib/python_pkg
+[1.700s] Installing python_node script to /home/test/python_pkg/install/python_pkg/lib/python_pkg
+[1.701s] writing list of installed files to '/home/test/python_pkg/build/python_pkg/install.log'
+[1.752s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/python_pkg/build/python_pkg/prefix_override:/home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base build/python_pkg build --build-base /home/test/python_pkg/build/python_pkg/build install --record /home/test/python_pkg/build/python_pkg/install.log --single-version-externally-managed

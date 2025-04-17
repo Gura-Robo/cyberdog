@@ -1,0 +1,29 @@
+[1.090s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/python_pkg/build/python_pkg/prefix_override:/home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base build/python_pkg build --build-base /home/test/python_pkg/build/python_pkg/build install --record /home/test/python_pkg/build/python_pkg/install.log --single-version-externally-managed
+[1.413s] running egg_info
+[1.414s] writing build/python_pkg/python_pkg.egg-info/PKG-INFO
+[1.414s] writing dependency_links to build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[1.415s] writing entry points to build/python_pkg/python_pkg.egg-info/entry_points.txt
+[1.415s] writing requirements to build/python_pkg/python_pkg.egg-info/requires.txt
+[1.416s] writing top-level names to build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.476s] reading manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.478s] writing manifest file 'build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.479s] running build
+[1.479s] running build_py
+[1.479s] copying python_pkg/lcm_status.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.480s] copying python_pkg/main.py -> /home/test/python_pkg/build/python_pkg/build/lib/python_pkg
+[1.482s] running install
+[1.484s] running install_lib
+[1.486s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/lcm_status.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.486s] copying /home/test/python_pkg/build/python_pkg/build/lib/python_pkg/main.py -> /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.487s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/lcm_status.py to lcm_status.cpython-38.pyc
+[1.489s] byte-compiling /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py to main.cpython-38.pyc
+[1.490s] running install_data
+[1.490s] Sorry: IndentationError: expected an indented block (main.py, line 65)
+[1.491s] running install_egg_info
+[1.492s] removing '/home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info' (and everything under it)
+[1.493s] Copying build/python_pkg/python_pkg.egg-info to /home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[1.494s] running install_scripts
+[1.529s] Installing python_main script to /home/test/python_pkg/install/python_pkg/lib/python_pkg
+[1.530s] Installing python_node script to /home/test/python_pkg/install/python_pkg/lib/python_pkg
+[1.531s] writing list of installed files to '/home/test/python_pkg/build/python_pkg/install.log'
+[1.577s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/python_pkg/build/python_pkg/prefix_override:/home/test/python_pkg/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base build/python_pkg build --build-base /home/test/python_pkg/build/python_pkg/build install --record /home/test/python_pkg/build/python_pkg/install.log --single-version-externally-managed

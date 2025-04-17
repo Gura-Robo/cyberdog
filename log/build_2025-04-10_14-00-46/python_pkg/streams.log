@@ -1,0 +1,25 @@
+[0.777s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed
+[0.994s] running egg_info
+[0.995s] writing ../build/python_pkg/python_pkg.egg-info/PKG-INFO
+[0.996s] writing dependency_links to ../build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[0.997s] writing entry points to ../build/python_pkg/python_pkg.egg-info/entry_points.txt
+[0.998s] writing requirements to ../build/python_pkg/python_pkg.egg-info/requires.txt
+[0.999s] writing top-level names to ../build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.039s] reading manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.041s] writing manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.042s] running build
+[1.042s] running build_py
+[1.043s] copying python_pkg/main.py -> /home/test/build/python_pkg/build/lib/python_pkg
+[1.045s] running install
+[1.046s] running install_lib
+[1.048s] copying /home/test/build/python_pkg/build/lib/python_pkg/main.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.051s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py to main.cpython-38.pyc
+[1.055s] running install_data
+[1.056s] running install_egg_info
+[1.059s] removing '/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info' (and everything under it)
+[1.066s] Copying ../build/python_pkg/python_pkg.egg-info to /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[1.071s] running install_scripts
+[1.094s] Installing python_main script to /home/test/install/python_pkg/lib/python_pkg
+[1.095s] Installing python_node script to /home/test/install/python_pkg/lib/python_pkg
+[1.097s] writing list of installed files to '/home/test/build/python_pkg/install.log'
+[1.132s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed

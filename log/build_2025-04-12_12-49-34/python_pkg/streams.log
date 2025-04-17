@@ -1,0 +1,47 @@
+[1.099s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed
+[1.425s] running egg_info
+[1.426s] writing ../build/python_pkg/python_pkg.egg-info/PKG-INFO
+[1.427s] writing dependency_links to ../build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[1.427s] writing entry points to ../build/python_pkg/python_pkg.egg-info/entry_points.txt
+[1.428s] writing requirements to ../build/python_pkg/python_pkg.egg-info/requires.txt
+[1.428s] writing top-level names to ../build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.494s] reading manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.495s] writing manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.495s] running build
+[1.496s] running build_py
+[1.496s] creating /home/test/build/python_pkg/build/lib/Lcm_Struct
+[1.496s] copying Lcm_Struct/__init__.py -> /home/test/build/python_pkg/build/lib/Lcm_Struct
+[1.496s] copying Lcm_Struct/robot_control_cmd_lcmt.py -> /home/test/build/python_pkg/build/lib/Lcm_Struct
+[1.496s] copying Lcm_Struct/robot_control_response_lcmt.py -> /home/test/build/python_pkg/build/lib/Lcm_Struct
+[1.496s] copying Lcm_Struct/localization_lcmt.py -> /home/test/build/python_pkg/build/lib/Lcm_Struct
+[1.497s] copying python_pkg/lcm_status.py -> /home/test/build/python_pkg/build/lib/python_pkg
+[1.497s] copying python_pkg/main.py -> /home/test/build/python_pkg/build/lib/python_pkg
+[1.498s] creating /home/test/build/python_pkg/build/lib/python_pkg/toml
+[1.498s] copying python_pkg/toml/__init__.py -> /home/test/build/python_pkg/build/lib/python_pkg/toml
+[1.500s] running install
+[1.501s] running install_lib
+[1.507s] creating /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.510s] copying /home/test/build/python_pkg/build/lib/Lcm_Struct/__init__.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.512s] copying /home/test/build/python_pkg/build/lib/Lcm_Struct/robot_control_cmd_lcmt.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.513s] copying /home/test/build/python_pkg/build/lib/Lcm_Struct/robot_control_response_lcmt.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.513s] copying /home/test/build/python_pkg/build/lib/Lcm_Struct/localization_lcmt.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct
+[1.513s] creating /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/toml
+[1.513s] copying /home/test/build/python_pkg/build/lib/python_pkg/toml/__init__.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/toml
+[1.513s] copying /home/test/build/python_pkg/build/lib/python_pkg/lcm_status.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.513s] copying /home/test/build/python_pkg/build/lib/python_pkg/main.py -> /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg
+[1.513s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/__init__.py to __init__.cpython-38.pyc
+[1.514s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/robot_control_cmd_lcmt.py to robot_control_cmd_lcmt.cpython-38.pyc
+[1.518s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/robot_control_response_lcmt.py to robot_control_response_lcmt.cpython-38.pyc
+[1.519s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/Lcm_Struct/localization_lcmt.py to localization_lcmt.cpython-38.pyc
+[1.521s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/toml/__init__.py to __init__.cpython-38.pyc
+[1.522s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/lcm_status.py to lcm_status.cpython-38.pyc
+[1.523s] byte-compiling /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py to main.cpython-38.pyc
+[1.525s] running install_data
+[1.526s] running install_egg_info
+[1.529s] removing '/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info' (and everything under it)
+[1.529s] Copying ../build/python_pkg/python_pkg.egg-info to /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[1.531s] running install_scripts
+[1.570s] Installing python_main script to /home/test/install/python_pkg/lib/python_pkg
+[1.570s] Installing python_node script to /home/test/install/python_pkg/lib/python_pkg
+[1.572s] writing list of installed files to '/home/test/build/python_pkg/install.log'
+[1.618s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed
