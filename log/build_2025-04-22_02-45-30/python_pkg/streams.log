@@ -1,0 +1,22 @@
+[1.198s] Invoking command in '/home/test/python_pkg': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed
+[1.529s] running egg_info
+[1.530s] writing ../build/python_pkg/python_pkg.egg-info/PKG-INFO
+[1.532s] writing dependency_links to ../build/python_pkg/python_pkg.egg-info/dependency_links.txt
+[1.532s] writing entry points to ../build/python_pkg/python_pkg.egg-info/entry_points.txt
+[1.533s] writing requirements to ../build/python_pkg/python_pkg.egg-info/requires.txt
+[1.533s] writing top-level names to ../build/python_pkg/python_pkg.egg-info/top_level.txt
+[1.593s] reading manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.594s] writing manifest file '../build/python_pkg/python_pkg.egg-info/SOURCES.txt'
+[1.594s] running build
+[1.595s] running build_py
+[1.596s] running install
+[1.597s] running install_lib
+[1.602s] running install_data
+[1.602s] running install_egg_info
+[1.605s] removing '/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info' (and everything under it)
+[1.606s] Copying ../build/python_pkg/python_pkg.egg-info to /home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg-0.0.0-py3.8.egg-info
+[1.607s] running install_scripts
+[1.633s] Installing python_main script to /home/test/install/python_pkg/lib/python_pkg
+[1.633s] Installing python_node script to /home/test/install/python_pkg/lib/python_pkg
+[1.635s] writing list of installed files to '/home/test/build/python_pkg/install.log'
+[1.676s] Invoked command in '/home/test/python_pkg' returned '0': PYTHONPATH=/home/test/build/python_pkg/prefix_override:/home/test/install/python_pkg/lib/python3.8/site-packages:${PYTHONPATH} /usr/bin/python3 setup.py egg_info --egg-base ../build/python_pkg build --build-base /home/test/build/python_pkg/build install --record /home/test/build/python_pkg/install.log --single-version-externally-managed

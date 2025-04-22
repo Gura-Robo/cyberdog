@@ -92,15 +92,17 @@ def main():
         print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
         while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,0,0.5,30):
             continue
+        exe(9,1)
         print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
         fix = 0
         fix_cos = math.cos(fix/180*math.pi)
         #2.前进0.9m，根据腿式里程计
         xyz = Lcm_Listener.xyz
-        while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.8,0.50,2):
+        while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.8,0.50,1):
             continue
         while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),0.8,0.03,30):
             continue
+        exe(9,1)
         #3.右转到270度位置
         print(f"移动完成：{Lcm_Listener.xyz[0] - xyz[0]}")
         while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,270,10,4):
@@ -109,6 +111,7 @@ def main():
         while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,270,0.5,30):
             continue
         print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+        exe(9,1)        
       # 开始扫描二维码
         qr_scanner.start_scanning()
         start_time = time.time()
@@ -128,33 +131,37 @@ def main():
             fix = 0        
             fix_cos = math.cos(fix/180*math.pi)
             xyz = Lcm_Listener.xyz
-            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.7,0.50,4):
-                continue
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.7,0.50,1):
+                continue  
             while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.7,0.01,30):
                 continue
+            exe(9,2)            
             while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,180,10,4):
                 continue
             print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
             while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,180,0.5,30):
                 continue
             print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            exe(9,2)        
             fix = 0        
             fix_cos = math.cos(fix/180*math.pi)
             xyz = Lcm_Listener.xyz
-            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.30,5):
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.20,1):
                 continue
             while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.01,30):
                 continue
+            exe(9,2)        
             while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,90,10,4):
                 continue
             print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
             while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,90,0.5,30):
                 continue
             print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            exe(9,2)        
             fix = 0
             fix_cos = math.cos(fix/180*math.pi)
             xyz = Lcm_Listener.xyz
-            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.5,5):
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.3,1):
                 continue
             while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.01,30):
                 continue
@@ -166,57 +173,64 @@ def main():
             while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,270,0.5,30):
                 continue
             print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            exe(9,2)        
             fix = 0
             fix_cos = math.cos(fix/180*math.pi)
             xyz = Lcm_Listener.xyz
-            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.5,2):
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.3,1):
                 continue
             while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),0.7,0.01,30):
                 continue
+            exe(9,2)        
             while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,0,10,4):
                 continue
             print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
             while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,0,0.5,30):
                 continue
             print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            exe(9,2)        
             fix = 0
             fix_cos = math.cos(fix/180*math.pi)
             xyz = Lcm_Listener.xyz
-            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.30,2):
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.30,1):
                 continue
             while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[0]/ fix_cos  - xyz[0]/fix_cos),1.2,0.01,30):
                 continue
+            exe(9,2)          
             while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,90,10,4):
                 continue
             print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
             while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,90,0.5,30):
                 continue
             print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            exe(9,2)
             fix = 0        
             fix_cos = math.cos(fix/180*math.pi)
             xyz = Lcm_Listener.xyz
-            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.92,0.70,4):
+            while not Ctrl.move_to_target_position_fast(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.9,0.70,1):
                 continue
-            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.92,0.01,30):
+            while not Ctrl.move_to_target_position_slow(abs(Lcm_Listener.xyz[1]/ fix_cos  - xyz[1]/fix_cos),1.9,0.01,30):
                 continue
+            exe(9,2)
             while not Ctrl.move_to_target_angle_fast((Lcm_Listener.y+360)%360,0,10,4):
                 continue
             print(f"快转弯完成：{(Lcm_Listener.y+360)%360}")
             while not Ctrl.move_to_target_angle_slow((Lcm_Listener.y+360)%360,0,0.5,30):
                 continue
             print(f"慢转弯完成：{(Lcm_Listener.y+360)%360}")
+            exe(9,2)
 
-        exe(11,2)
-        exe(9,2)
-        exe(12,6.8)
-        exe(9,2)
+        exe(11,1.8)
+        exe(9,1.8)
+        exe(12,11)
+        exe(9,1.1)
         exe(13,2)
+        exe(9,1.8)
+        exe(14,11.2)
         exe(9,2)
-        exe(14,4.5)
+        exe(15,2.5)
         exe(9,2)
-        exe(15,0.9)
-        exe(9,2)
-        exe(16,4.4)
+        exe(16,7.4)
         exe(9,2)
         exe(17,0.9)
         exe(9,2)
@@ -293,8 +307,8 @@ class Robot_Ctrl(object):
     def update_and_publish(self,num):
         self.msg.mode = self.steps["step"][num]["mode"]
         self.msg.gait_id = self.steps["step"][num]["gait_id"]
-        self.msg.contact = self.steps["step"][num]["contact"]
-        self.msg.value = self.steps["step"][num]["value"]
+        #self.msg.contact = self.steps["step"][num]["contact"]
+        #self.msg.value = self.steps["step"][num]["value"]
         self.msg.duration = self.steps["step"][num]["duration"]
         self.msg.life_count = self.life_count % 128
         self.life_count+=1
@@ -302,10 +316,10 @@ class Robot_Ctrl(object):
             self.msg.vel_des[i] = self.steps["step"][num]["vel_des"][i]
             self.msg.rpy_des[i] = self.steps["step"][num]["rpy_des"][i]
             self.msg.pos_des[i] = self.steps["step"][num]["pos_des"][i]
-            self.msg.acc_des[i] = self.steps["step"][num]["acc_des"][i]
-            self.msg.acc_des[i + 3] = self.steps["step"][num]["acc_des"][i + 3]
-            self.msg.foot_pose[i] = self.steps["step"][num]["foot_pose"][i]
-            self.msg.ctrl_point[i] = self.steps["step"][num]["ctrl_point"][i]
+            #self.msg.acc_des[i] = self.steps["step"][num]["acc_des"][i]
+            #self.msg.acc_des[i + 3] = self.steps["step"][num]["acc_des"][i + 3]
+            #self.msg.foot_pose[i] = self.steps["step"][num]["foot_pose"][i]
+            #self.msg.ctrl_point[i] = self.steps["step"][num]["ctrl_point"][i]
         for i in range(2):
             self.msg.step_height[i] = self.steps["step"][num]['step_height'][i]
         self.lc_s.publish("robot_control_cmd", self.msg.encode())
