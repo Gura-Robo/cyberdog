@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 89
+    time::time.sleep(0.01)
+         ^
+SyntaxError: invalid syntax
+

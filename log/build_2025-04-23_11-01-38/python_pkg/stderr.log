@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/main.py", line 89
+    3.转到0度位置
+      ^
+SyntaxError: invalid syntax
+

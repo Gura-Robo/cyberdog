@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/yellow_line_follower.py", line 561
+    def stop_following(self):
+    ^
+SyntaxError: invalid character in identifier
+

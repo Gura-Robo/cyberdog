@@ -1,0 +1,5 @@
+  File "/home/test/install/python_pkg/lib/python3.8/site-packages/python_pkg/yellow_line_follower.py", line 93
+    Publish visualization
+            ^
+SyntaxError: invalid syntax
+
